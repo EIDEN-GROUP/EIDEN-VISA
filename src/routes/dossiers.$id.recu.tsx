@@ -33,38 +33,12 @@ export const Route = createFileRoute("/dossiers/$id/recu")({
 /** Le reçu « avant paiement » est identique, sans la section des paiements. */
 export type ModeRecu = "apres" | "avant";
 
-/** Filigrane diagonal sur chaque page : un brouillon modifié n'atteste rien. */
-function filigraneBrouillon(
-  doc: {
-    getNumberOfPages: () => number;
-    setPage: (n: number) => void;
-    setFont: (f: string, s: string) => void;
-    setFontSize: (n: number) => void;
-    setTextColor: (r: number, g: number, b: number) => void;
-    text: (t: string, x: number, y: number, o?: object) => void;
-    internal: { pageSize: { getWidth: () => number } };
-  },
-  ecart: boolean,
-) {
-  if (!ecart) return;
-  const pageW = doc.internal.pageSize.getWidth();
-  const pages = doc.getNumberOfPages();
-  doc.setFont("helvetica", "bold");
-  doc.setTextColor(205, 195, 180);
-  for (let i = 1; i <= pages; i++) {
-    doc.setPage(i);
-    doc.setFontSize(44);
-    doc.text("BROUILLON", pageW / 2, 150, { align: "center", angle: 45 });
-    doc.setFontSize(13);
-    doc.text("sans valeur comptable", pageW / 2, 168, { align: "center", angle: 45 });
-  }
-}
-
 /**
  * Génère le PDF d'un reçu résolu (`RecuDonnees`) : officiel comme brouillon,
- * l'écran (`ApercuRecu`) et le PDF partent des mêmes données.
+ * l'écran (`ApercuRecu`) et le PDF partent des mêmes données. Un brouillon modifié
+ * sort comme un reçu normal (pas de filigrane) : l'écart reste tracé côté serveur.
  */
-export function buildReceiptPdf(id: string, r: RecuDonnees, ecart: boolean) {
+export function buildReceiptPdf(id: string, r: RecuDonnees) {
   return Promise.all([import("jspdf"), chargerDataUrl(logoEidenVisaPng)]).then(
     ([{ jsPDF }, logo]) => {
       const { paye, du, total, reste } = recuTotaux(r);
@@ -289,8 +263,7 @@ export function buildReceiptPdf(id: string, r: RecuDonnees, ecart: boolean) {
       doc.setTextColor(...gray);
       doc.text(r.note, marginX, y, { maxWidth: contentW, lineHeightFactor: 1.4 });
 
-      filigraneBrouillon(doc, ecart);
-      doc.save(`Recu-${id}${ecart ? "-brouillon" : ""}.pdf`);
+      doc.save(`Recu-${id}.pdf`);
     },
   );
 }
@@ -337,7 +310,7 @@ function Recu() {
         >
           <ArrowLeft className="h-3.5 w-3.5" /> Retour au dossier
         </Link>
-        <Button size="sm" onClick={() => buildReceiptPdf(d.id, officiel, false)}>
+        <Button size="sm" onClick={() => buildReceiptPdf(d.id, officiel)}>
           <Download className="h-3.5 w-3.5" /> Télécharger le reçu (PDF)
         </Button>
       </div>

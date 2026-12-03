@@ -350,7 +350,7 @@ export function EditeurBrouillon({
       setErreur(probleme);
       return;
     }
-    void buildReceiptPdf(dossier.id, brouillon, ecart);
+    void buildReceiptPdf(dossier.id, brouillon);
   };
 
   return (
@@ -900,7 +900,7 @@ export function ListeBrouillons({
                   type="button"
                   size="sm"
                   variant="ghost"
-                  onClick={() => void buildReceiptPdf(dossier.id, b.donnees, b.ecartLedger)}
+                  onClick={() => void buildReceiptPdf(dossier.id, b.donnees)}
                 >
                   <Download className="h-3.5 w-3.5" /> PDF
                 </Button>
@@ -937,12 +937,7 @@ export function ListeBrouillons({
           {apercus && <ApercuRecu r={apercus.donnees} ecart={apercus.ecartLedger} />}
           <DialogFooter>
             {apercus && (
-              <Button
-                size="sm"
-                onClick={() =>
-                  void buildReceiptPdf(dossier.id, apercus.donnees, apercus.ecartLedger)
-                }
-              >
+              <Button size="sm" onClick={() => void buildReceiptPdf(dossier.id, apercus.donnees)}>
                 <Download className="h-3.5 w-3.5" /> Télécharger le PDF
               </Button>
             )}
