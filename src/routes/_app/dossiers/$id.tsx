@@ -16,7 +16,9 @@ import {
   erreurPrixManuel,
   CENTRES,
   MODALITE_LABEL,
-  modaliteDetail,
+  erreurAcompteManuel,
+  mad,
+  prixFormule,
   type Centre,
   type Modalite,
   type Echeance,
@@ -31,6 +33,7 @@ import {
 import { DocumentsPanel } from "@/components/dossier/documents-panel";
 import { CarteBrouillons } from "@/components/dossier/recu-brouillon";
 import { ChoixFormule, type Formule } from "@/components/dossier/choix-formule";
+import { ChoixModalite, type ChoixModaliteValue } from "@/components/dossier/choix-modalite";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -239,6 +242,7 @@ function DossierDetail() {
   const [editDetails, setEditDetails] = useState<Record<string, string>>({});
   const [editCentre, setEditCentre] = useState<Centre>(CENTRES[0]);
   const [editModalite, setEditModalite] = useState<Modalite>("comptant");
+  const [editAcompte, setEditAcompte] = useState<number | null>(null);
   const [editErreur, setEditErreur] = useState<string | null>(null);
   const [editNom, setEditNom] = useState("");
   const [editTelephone, setEditTelephone] = useState("");
@@ -257,6 +261,9 @@ function DossierDetail() {
   // pas à chaque case cochée. `null` = pas de modification en cours.
   const [formuleBrouillon, setFormuleBrouillon] = useState<Formule | null>(null);
   const [formuleErreur, setFormuleErreur] = useState<string | null>(null);
+  // Modalité « acompte libre » en cours de saisie (montant pas encore appliqué).
+  const [modaliteBrouillon, setModaliteBrouillon] = useState<ChoixModaliteValue | null>(null);
+  const [modaliteErreur, setModaliteErreur] = useState<string | null>(null);
   const [noteTexte, setNoteTexte] = useState("");
   const [noteEnCours, setNoteEnCours] = useState(false);
   const [fvRef, setFvRef] = useState("");
@@ -324,6 +331,7 @@ function DossierDetail() {
     setEditDetails(d!.profile.details ?? {});
     setEditCentre(d!.centre);
     setEditModalite(d!.modalitePaiement);
+    setEditAcompte(d!.acompteManuel);
     setEditErreur(null);
     setEditNom(d!.client.nom);
     setEditTelephone(d!.client.telephone);
@@ -357,9 +365,9 @@ function DossierDetail() {
     if (editCentre !== d!.centre) await changerCentre(d!.id, editCentre);
     // Dernier : la modalité est réservée à certains rôles et recalcule l'échéancier - si elle
     // est refusée, tout le reste est déjà enregistré et on le dit au lieu de tout perdre.
-    if (editModalite !== d!.modalitePaiement) {
+    if (editModalite !== d!.modalitePaiement || editAcompte !== d!.acompteManuel) {
       try {
-        await changerModalite(d!.id, editModalite);
+        await changerModalite(d!.id, editModalite, editModalite === "libre" ? editAcompte : null);
       } catch (e) {
         setEditErreur(
           e instanceof Error
@@ -898,7 +906,14 @@ function DossierDetail() {
                 <Ligne label="Type de visa" valeur={d.titre} />
                 <Ligne label="Catégorie" valeur={d.categorie} />
                 <Ligne label="Centre de dépôt" valeur={d.centre} />
-                <Ligne label="Modalité de paiement" valeur={MODALITE_LABEL[d.modalitePaiement]} />
+                <Ligne
+                  label="Modalité de paiement"
+                  valeur={
+                    d.modalitePaiement === "libre" && d.acompteManuel !== null
+                      ? `${MODALITE_LABEL.libre} · acompte ${mad(d.acompteManuel)}`
+                      : MODALITE_LABEL[d.modalitePaiement]
+                  }
+                />
               </dl>
             </div>
 
@@ -1177,25 +1192,71 @@ function DossierDetail() {
                       <label className="text-xs font-medium text-muted-foreground">
                         Modalité de paiement
                       </label>
-                      <Select
-                        value={d.modalitePaiement}
+                      <ChoixModalite
+                        value={
+                          modaliteBrouillon ?? {
+                            modalite: d.modalitePaiement,
+                            acompteManuel: d.acompteManuel,
+                          }
+                        }
+                        prix={prixFormule(d.pack, d.services, d.prixManuel)}
                         disabled={cloture}
-                        onValueChange={(v) => changerModalite(d.id, v as Modalite)}
-                      >
-                        <SelectTrigger className="mt-1">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(Object.keys(MODALITE_LABEL) as Modalite[]).map((m) => (
-                            <SelectItem key={m} value={m}>
-                              {MODALITE_LABEL[m]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {modaliteDetail(d.modalitePaiement)}
-                      </p>
+                        onChange={async (v) => {
+                          setModaliteErreur(null);
+                          // Acompte libre : on attend le montant puis « Appliquer ».
+                          if (v.modalite === "libre") {
+                            setModaliteBrouillon(v);
+                            return;
+                          }
+                          setModaliteBrouillon(null);
+                          try {
+                            await changerModalite(d.id, v.modalite);
+                          } catch (err) {
+                            setModaliteErreur(err instanceof Error ? err.message : String(err));
+                          }
+                        }}
+                      />
+                      {modaliteErreur && (
+                        <p className="mt-1 text-xs text-destructive">{modaliteErreur}</p>
+                      )}
+                      {modaliteBrouillon && (
+                        <div className="mt-2 flex gap-2">
+                          <Button
+                            size="sm"
+                            disabled={
+                              erreurAcompteManuel(
+                                modaliteBrouillon.modalite,
+                                modaliteBrouillon.acompteManuel,
+                                prixFormule(d.pack, d.services, d.prixManuel),
+                              ) !== null
+                            }
+                            onClick={async () => {
+                              try {
+                                await changerModalite(
+                                  d.id,
+                                  modaliteBrouillon.modalite,
+                                  modaliteBrouillon.acompteManuel,
+                                );
+                                setModaliteBrouillon(null);
+                              } catch (err) {
+                                setModaliteErreur(err instanceof Error ? err.message : String(err));
+                              }
+                            }}
+                          >
+                            Appliquer
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setModaliteBrouillon(null);
+                              setModaliteErreur(null);
+                            }}
+                          >
+                            Annuler
+                          </Button>
+                        </div>
+                      )}
                     </div>
 
                     <div className="space-y-2 border-t border-border pt-3">
@@ -1499,25 +1560,18 @@ function DossierDetail() {
               <label className="text-xs font-medium text-muted-foreground">
                 Modalité de paiement
               </label>
-              <Select
-                value={editModalite}
+              <ChoixModalite
+                value={{ modalite: editModalite, acompteManuel: editAcompte }}
+                prix={prixFormule(d.pack, d.services, d.prixManuel)}
                 disabled={
                   cloture ||
                   !(me?.role === "ceo" || me?.role === "reception" || me?.role === "back_office")
                 }
-                onValueChange={(v) => setEditModalite(v as Modalite)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(Object.keys(MODALITE_LABEL) as Modalite[]).map((m) => (
-                    <SelectItem key={m} value={m}>
-                      {MODALITE_LABEL[m]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(v) => {
+                  setEditModalite(v.modalite);
+                  setEditAcompte(v.acompteManuel);
+                }}
+              />
             </div>
             {groupesEditables(d.profile.details).map((g) => (
               <div key={g.titre} className="col-span-2 grid grid-cols-1 gap-3 sm:grid-cols-2">

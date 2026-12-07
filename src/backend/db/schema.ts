@@ -100,6 +100,8 @@ export const dossiers = pgTable(
     // Total saisi à la main par l'équipe (remise, tarif négocié). Nul = prix catalogue.
     prixManuel: integer("prix_manuel"),
     modalitePaiement: text("modalite_paiement").$type<Modalite>().notNull().default("comptant"),
+    // Montant de l'acompte saisi à la main (modalité `libre`). Nul pour les autres modalités.
+    acompteManuel: integer("acompte_manuel"),
     etape: integer("etape").notNull().default(1), // Centre de dépôt visé par le client (France/TLScontact ou Espagne/BLS) : c'est
     // l'orientation du dossier. La prise du rendez-vous elle-même est faite par le
     // back-office (étape 3 du parcours, service `formulaire_rdv`, frais inclus dans le pack).

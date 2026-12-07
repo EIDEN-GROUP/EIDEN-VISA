@@ -169,7 +169,8 @@ function useDossierMutations() {
     onSuccess: invalidateAll,
   });
   const changerModaliteMutation = useMutation({
-    mutationFn: (vars: { id: string; modalite: Modalite }) => setModalitePaiementFn({ data: vars }),
+    mutationFn: (vars: { id: string; modalite: Modalite; acompteManuel: number | null }) =>
+      setModalitePaiementFn({ data: vars }),
     onSuccess: invalidateAll,
   });
   const changerCentreMutation = useMutation({
@@ -300,8 +301,8 @@ function useDossierMutations() {
       services: ServiceKey[] = [],
       prixManuel: number | null = null,
     ) => changerPackMutation.mutateAsync({ id, pack, services, prixManuel }),
-    changerModalite: (id: string, modalite: Modalite) =>
-      changerModaliteMutation.mutateAsync({ id, modalite }),
+    changerModalite: (id: string, modalite: Modalite, acompteManuel: number | null = null) =>
+      changerModaliteMutation.mutateAsync({ id, modalite, acompteManuel }),
     changerCentre: (id: string, centre: Centre) =>
       changerCentreMutation.mutateAsync({ id, centre }),
     setDecision: (id: string, decision: Decision, motif?: string) =>

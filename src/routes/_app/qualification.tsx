@@ -17,8 +17,8 @@ import {
   planPaiement,
   erreurServices,
   erreurPrixManuel,
-  MODALITE_LABEL,
-  modaliteDetail,
+  erreurAcompteManuel,
+  prixFormule,
   CENTRES,
   CASE_PROVISOIRE,
   TITRE_PROVISOIRE,
@@ -28,6 +28,7 @@ import {
   type Modalite,
 } from "@/lib/dossier-model";
 import { ChoixFormule, type Formule } from "@/components/dossier/choix-formule";
+import { ChoixModalite } from "@/components/dossier/choix-modalite";
 import {
   useDossiers,
   useCurrentUser,
@@ -196,6 +197,10 @@ function QualificationForm({ dossierRepris }: { dossierRepris?: Dossier | undefi
   const [passLieu, setPassLieu] = useState(dossierRepris?.client.passeportLieu ?? "");
   const [centre, setCentre] = useState<Centre>(dossierRepris?.centre ?? CENTRES[0]);
   const [modalite, setModalite] = useState<Modalite>(dossierRepris?.modalitePaiement ?? "comptant");
+  // Acompte libre : montant réellement versé par le client (`NaN` = champ vide).
+  const [acompteManuel, setAcompteManuel] = useState<number | null>(
+    dossierRepris?.acompteManuel ?? null,
+  );
   // Pack (Essentiel par défaut) ou services à l'unité.
   const [formule, setFormule] = useState<Formule>({
     pack: dossierRepris?.pack ?? "base",
@@ -366,6 +371,7 @@ function QualificationForm({ dossierRepris }: { dossierRepris?: Dossier | undefi
     setOrigine(null);
     setCentre(CENTRES[0]);
     setModalite("comptant");
+    setAcompteManuel(null);
     setFormule({ pack: "base", services: [], prixManuel: null });
     setHistoOuverte(true);
     // Recommencer : on revient à la création du dossier (le dossier déjà créé
@@ -391,7 +397,12 @@ function QualificationForm({ dossierRepris }: { dossierRepris?: Dossier | undefi
 
   const formuleIncomplete =
     (formule.pack === "carte" && erreurServices(formule.services) !== null) ||
-    erreurPrixManuel(formule.prixManuel) !== null;
+    erreurPrixManuel(formule.prixManuel) !== null ||
+    erreurAcompteManuel(
+      modalite,
+      acompteManuel,
+      prixFormule(formule.pack, formule.services, formule.prixManuel),
+    ) !== null;
 
   /**
    * Phase 1 - le dossier est créé TOUT DE SUITE, sans la qualification : le client
@@ -438,13 +449,20 @@ function QualificationForm({ dossierRepris }: { dossierRepris?: Dossier | undefi
       services: formule.services,
       prixManuel: formule.prixManuel,
       modalitePaiement: modalite,
+      acompteManuel: modalite === "libre" ? acompteManuel : null,
       etape: 1,
       centre,
       uploadAutorise: false,
       pieces: [],
       // Échéancier dérivé du pack et de la modalité choisis à l'accueil :
-      // comptant = une ligne de solde, acompte = 50 % (ou 15 %) + solde.
-      paiements: planPaiement(formule.pack, modalite, formule.services, formule.prixManuel),
+      // comptant = une ligne de solde, acompte = 50 % / 15 % / montant libre + solde.
+      paiements: planPaiement(
+        formule.pack,
+        modalite,
+        formule.services,
+        formule.prixManuel,
+        acompteManuel,
+      ),
       // Les réponses libres ne sont plus aplaties ici : elles vivent dans `profile.details`,
       // et la fiche dossier les affiche groupées par sujet.
       notes: [],
@@ -785,19 +803,14 @@ function QualificationForm({ dossierRepris }: { dossierRepris?: Dossier | undefi
                 <label className="text-xs font-medium text-muted-foreground">
                   Modalité de paiement
                 </label>
-                <Select value={modalite} onValueChange={(v) => setModalite(v as Modalite)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.keys(MODALITE_LABEL) as Modalite[]).map((m) => (
-                      <SelectItem key={m} value={m}>
-                        {MODALITE_LABEL[m]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="mt-1 text-xs text-muted-foreground">{modaliteDetail(modalite)}</p>
+                <ChoixModalite
+                  value={{ modalite, acompteManuel }}
+                  prix={prixFormule(formule.pack, formule.services, formule.prixManuel)}
+                  onChange={(v) => {
+                    setModalite(v.modalite);
+                    setAcompteManuel(v.acompteManuel);
+                  }}
+                />
               </div>
               <div className="col-span-2 pt-2">
                 <Button

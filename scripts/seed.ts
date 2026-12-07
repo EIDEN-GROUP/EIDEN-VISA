@@ -50,6 +50,7 @@ async function main() {
         services: d.services,
         prixManuel: d.prixManuel,
         modalitePaiement: d.modalitePaiement,
+        acompteManuel: d.acompteManuel,
         etape: d.etape,
         centre: d.centre,
         uploadAutorise: d.uploadAutorise,

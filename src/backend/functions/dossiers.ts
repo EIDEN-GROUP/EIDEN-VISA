@@ -12,11 +12,13 @@ import {
 import { logActivity } from "@/backend/functions/ops";
 import {
   reglerEcheancier,
+  planPaiement,
   erreurServices,
   formuleLabel,
   prixFormule,
   PRIX_MANUEL_MAX,
   MODALITE_LABEL,
+  MODALITES,
   piecesFromCase,
   resolveCase,
   type Dossier,
@@ -88,6 +90,7 @@ export function rowToDossier(row: DossierRow): Dossier {
     services: row.services,
     prixManuel: row.prixManuel,
     modalitePaiement: row.modalitePaiement,
+    acompteManuel: row.acompteManuel,
     etape: row.etape,
     centre: row.centre,
     uploadAutorise: row.uploadAutorise,
@@ -683,6 +686,8 @@ const profileInput = z.object({
 });
 
 const prixManuelInput = z.number().int().min(1).max(PRIX_MANUEL_MAX).nullable().default(null);
+const modaliteInput = z.enum(MODALITES);
+const acompteManuelInput = z.number().int().min(1).max(PRIX_MANUEL_MAX).nullable().default(null);
 
 const dossierInput = z.object({
   id: z.string().min(1).max(32),
@@ -698,7 +703,8 @@ const dossierInput = z.object({
   pack: z.enum(["base", "voyage", "global", "carte"]),
   services: z.array(serviceKey).max(10).default([]),
   prixManuel: prixManuelInput,
-  modalitePaiement: z.enum(["comptant", "acompte", "acompte15"]).default("comptant"),
+  modalitePaiement: modaliteInput.default("comptant"),
+  acompteManuel: acompteManuelInput,
   etape: z.number().int().min(1).max(5),
   centre: z.enum(["TLScontact Agadir", "BLS Espagne Agadir"]),
   pieces: z
@@ -741,6 +747,16 @@ export const createDossier = createServerFn({ method: "POST" })
     // n'importe qui pourrait attribuer un dossier à quelqu'un d'autre en modifiant la requête.
     const agentUserId = await requireUserId();
     const services = servicesValides(data.pack, data.services);
+    const acompteManuel = data.modalitePaiement === "libre" ? data.acompteManuel : null;
+    // Échéancier recalculé côté serveur (jamais celui envoyé par le client) : valide aussi
+    // l'acompte libre contre le prix (1 <= acompte < prix).
+    const paiements = planPaiement(
+      data.pack,
+      data.modalitePaiement,
+      services,
+      data.prixManuel,
+      acompteManuel,
+    );
     await db.insert(dossiersTable).values({
       id: data.id,
       clientNom: data.client.nom,
@@ -768,10 +784,11 @@ export const createDossier = createServerFn({ method: "POST" })
       services,
       prixManuel: data.prixManuel,
       modalitePaiement: data.modalitePaiement as Modalite,
+      acompteManuel,
       etape: data.etape,
       centre: data.centre as Dossier["centre"],
       pieces: data.pieces,
-      paiements: data.paiements,
+      paiements,
       notes: data.notes,
     });
     await logActivity(
@@ -1043,6 +1060,7 @@ export const changerPack = createServerFn({ method: "POST" })
         row.modalitePaiement,
         services,
         data.prixManuel,
+        row.acompteManuel,
       );
       await tx
         .update(dossiersTable)
@@ -1056,16 +1074,21 @@ export const changerPack = createServerFn({ method: "POST" })
     );
   });
 
-/** Le client choisit de régler comptant ou par acompte (50 % ou 15 %) - régénère l'échéancier dû. */
+/**
+ * Le client choisit de régler comptant, par acompte (50 % ou 15 %) ou par un acompte d'un
+ * montant libre (`acompteManuel`) - régénère l'échéancier dû.
+ */
 export const setModalitePaiement = createServerFn({ method: "POST" })
   .validator(
     z.object({
       id: z.string().min(1).max(32),
-      modalite: z.enum(["comptant", "acompte", "acompte15"]),
+      modalite: modaliteInput,
+      acompteManuel: acompteManuelInput,
     }),
   )
   .handler(async ({ data }) => {
     await requireRoles("ceo", "reception", "back_office");
+    const acompteManuel = data.modalite === "libre" ? data.acompteManuel : null;
     await db.transaction(async (tx) => {
       const row = await tx.query.dossiers.findFirst({ where: eq(dossiersTable.id, data.id) });
       if (!row) throw new Error("Dossier introuvable.");
@@ -1075,15 +1098,16 @@ export const setModalitePaiement = createServerFn({ method: "POST" })
         data.modalite,
         row.services,
         row.prixManuel,
+        acompteManuel,
       );
       await tx
         .update(dossiersTable)
-        .set({ modalitePaiement: data.modalite, paiements })
+        .set({ modalitePaiement: data.modalite, acompteManuel, paiements })
         .where(eq(dossiersTable.id, data.id));
     });
     await logActivity(
       "paiement.modalite",
-      `Modalité de paiement -> ${MODALITE_LABEL[data.modalite]}`,
+      `Modalité de paiement -> ${MODALITE_LABEL[data.modalite]}${acompteManuel === null ? "" : ` (acompte ${acompteManuel} MAD)`}`,
       data.id,
     );
   });
@@ -1162,6 +1186,7 @@ export const getPaiementsSuivi = createServerFn({ method: "GET" }).handler(async
       comptant: Number(mod.find((m) => m.modalite === "comptant")?.n ?? 0),
       acompte: Number(mod.find((m) => m.modalite === "acompte")?.n ?? 0),
       acompte15: Number(mod.find((m) => m.modalite === "acompte15")?.n ?? 0),
+      libre: Number(mod.find((m) => m.modalite === "libre")?.n ?? 0),
     },
     soldesDus: toRows(soldesDus),
     acomptesEnRetard: toRows(acomptesEnRetard),

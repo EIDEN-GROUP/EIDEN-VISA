@@ -257,6 +257,7 @@ export function buildSeed(): Dossier[] {
       services: [],
       prixManuel: null,
       modalitePaiement: s.modalite ?? "comptant",
+      acompteManuel: null,
       etape: s.etape,
       centre: s.centre,
       uploadAutorise: s.autorise ?? false,

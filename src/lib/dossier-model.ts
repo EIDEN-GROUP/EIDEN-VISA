@@ -288,28 +288,61 @@ export interface Piece {
  * - `comptant`  : il règle le pack en une fois (encaissement au solde, étape 6) ;
  * - `acompte`   : il verse 50 % du prix pour sécuriser l'engagement (à l'ouverture du
  *   dossier, étape 2), les 50 % restants dus à l'étape 6 ;
- * - `acompte15` : même principe avec un acompte de 15 %, solde de 85 %.
+ * - `acompte15` : même principe avec un acompte de 15 %, solde de 85 % ;
+ * - `libre`     : l'acompte est un montant saisi à la main (`acompteManuel`, ex. 1 000 MAD
+ *   versés sur 1 900), le solde est le reste du prix.
  * Les options à la carte (voyage, assurance) sont toujours facturées à part,
  * hors du calcul de l'acompte.
  */
-export type Modalite = "comptant" | "acompte" | "acompte15";
+export type Modalite = "comptant" | "acompte" | "acompte15" | "libre";
+export const MODALITES = ["comptant", "acompte", "acompte15", "libre"] as const;
 export const MODALITE_LABEL: Record<Modalite, string> = {
   comptant: "Paiement comptant",
   acompte: "Acompte 50 % + solde",
   acompte15: "Acompte 15 % + solde",
+  libre: "Acompte libre (montant saisi) + solde",
 };
-/** Part du prix versée en acompte, par modalité (0 = comptant, pas d'acompte). */
+/**
+ * Part du prix versée en acompte, par modalité (0 = comptant, pas d'acompte).
+ * `libre` n'a pas de pourcentage : le montant vient de `acompteManuel`.
+ */
 export const ACOMPTE_PCT: Record<Modalite, number> = {
   comptant: 0,
   acompte: 0.5,
   acompte15: 0.15,
+  libre: 0,
 };
+/** La modalité prévoit-elle une ligne d'acompte ? */
+export function avecAcompte(m: Modalite): boolean {
+  return m !== "comptant";
+}
 /** Explication courte de la modalité, affichée sous le sélecteur. */
 export function modaliteDetail(m: Modalite): string {
+  if (m === "libre")
+    return "Montant de l'acompte saisi à la main ; le solde (prix - acompte) est dû à la remise du dossier.";
   const pct = Math.round(ACOMPTE_PCT[m] * 100);
   return pct === 0
     ? "Règlement du pack en une fois, à la remise du dossier."
     : `${pct} % à l'ouverture du dossier, solde des ${100 - pct} % à la remise du dossier.`;
+}
+
+/**
+ * Message d'erreur si l'acompte saisi (modalité `libre`) est invalide pour ce prix, sinon null.
+ * `NaN` = champ vide. Ignoré pour les autres modalités.
+ */
+export function erreurAcompteManuel(
+  modalite: Modalite,
+  acompteManuel: number | null,
+  prix: number,
+): string | null {
+  if (modalite !== "libre") return null;
+  if (acompteManuel === null || Number.isNaN(acompteManuel))
+    return "Saisir le montant de l'acompte.";
+  if (!Number.isInteger(acompteManuel) || acompteManuel <= 0)
+    return "Saisir un acompte entier supérieur à 0.";
+  if (acompteManuel >= prix)
+    return `L'acompte doit être inférieur au prix (${mad(prix)}) - sinon choisir « Paiement comptant ».`;
+  return null;
 }
 
 /** Quand une ligne de paiement est due - la règle métier n'est plus cachée dans le libellé. */
@@ -333,6 +366,7 @@ export function planPaiement(
   modalite: Modalite,
   services: ServiceKey[] = [],
   prixManuel: number | null = null,
+  acompteManuel: number | null = null,
 ): Paiement[] {
   if (formule === "carte") {
     const erreur = erreurServices(services);
@@ -342,6 +376,27 @@ export function planPaiement(
   if (erreurPrix) throw new Error(erreurPrix);
   const label = formuleLabel(formule);
   const prix = prixFormule(formule, services, prixManuel);
+  if (modalite === "libre") {
+    const erreurAcompte = erreurAcompteManuel(modalite, acompteManuel, prix);
+    if (erreurAcompte) throw new Error(erreurAcompte);
+    const acompte = acompteManuel!;
+    return [
+      {
+        libelle: `Acompte · ${label}`,
+        montant: acompte,
+        date: null,
+        encaisse: false,
+        echeance: "acompte",
+      },
+      {
+        libelle: `Solde · ${label}`,
+        montant: prix - acompte,
+        date: null,
+        encaisse: false,
+        echeance: "solde",
+      },
+    ];
+  }
   const pct = ACOMPTE_PCT[modalite];
   if (pct > 0) {
     const acompte = Math.round(prix * pct);
@@ -377,7 +432,8 @@ export function planPaiement(
 /**
  * Applique une nouvelle modalité (ou un nouveau pack) à un dossier : on régénère les
  * lignes d'échéancier non encaissées, on garde intactes celles déjà encaissées et
- * toutes les options à la carte.
+ * toutes les options à la carte. Si un acompte est déjà encaissé, le solde restant dû
+ * est le prix moins ce qui a réellement été versé (jamais un double encaissement).
  */
 export function reglerEcheancier(
   paiements: Paiement[],
@@ -385,14 +441,29 @@ export function reglerEcheancier(
   modalite: Modalite,
   services: ServiceKey[] = [],
   prixManuel: number | null = null,
+  acompteManuel: number | null = null,
 ): Paiement[] {
   const gardees = paiements.filter((p) => p.encaisse || p.echeance === "option");
   const echeancesReglees = new Set(
     gardees.filter((p) => p.encaisse).map((p) => p.echeance ?? "solde"),
   );
-  const fraiches = planPaiement(formule, modalite, services, prixManuel).filter(
-    (l) => !echeancesReglees.has(l.echeance!),
-  );
+  const acompteVerse = gardees
+    .filter((p) => p.encaisse && p.echeance === "acompte")
+    .reduce((s, p) => s + p.montant, 0);
+  const prix = prixFormule(formule, services, prixManuel);
+  // L'acompte déjà versé fait foi : on ne revalide pas un nouveau montant saisi contre lui.
+  const plan =
+    acompteVerse > 0
+      ? planPaiement(formule, "comptant", services, prixManuel)
+      : planPaiement(formule, modalite, services, prixManuel, acompteManuel);
+  const fraiches = plan
+    .filter((l) => !echeancesReglees.has(l.echeance!))
+    .map((l) =>
+      acompteVerse > 0 && l.echeance === "solde"
+        ? { ...l, libelle: `Solde · ${formuleLabel(formule)}`, montant: prix - acompteVerse }
+        : l,
+    )
+    .filter((l) => l.montant > 0);
   const ordre: Record<Echeance, number> = { acompte: 0, solde: 1, option: 2 };
   return [...gardees, ...fraiches].sort(
     (a, b) => ordre[a.echeance ?? "solde"] - ordre[b.echeance ?? "solde"],
@@ -476,6 +547,8 @@ export interface Dossier {
   prixManuel: number | null;
   /** `comptant` par défaut pour les dossiers créés avant l'ajout de la modalité. */
   modalitePaiement: Modalite;
+  /** Montant de l'acompte saisi à la main (modalité `libre`), `null` sinon. */
+  acompteManuel: number | null;
   etape: number;
   /** Centre de dépôt visé (le client dépose lui-même - Eiden ne prend pas le rendez-vous). */
   centre: Centre;
@@ -641,10 +714,13 @@ export function checklistEtape(d: Dossier): PointEtape[] {
         { label: "Passeport renseigné", fait: Boolean(d.client.passeportNumero) },
         { label: "Dossier créé sur France-Visas", fait: d.franceVisasFait },
         { label: "Numéro France-Visas / RCPC enregistré", fait: Boolean(d.franceVisasRef) },
-        ...(ACOMPTE_PCT[d.modalitePaiement] > 0 && acompte
+        ...(avecAcompte(d.modalitePaiement) && acompte
           ? [
               {
-                label: `Acompte de ${Math.round(ACOMPTE_PCT[d.modalitePaiement] * 100)} % encaissé`,
+                label:
+                  d.modalitePaiement === "libre"
+                    ? `Acompte de ${mad(acompte.montant)} encaissé`
+                    : `Acompte de ${Math.round(ACOMPTE_PCT[d.modalitePaiement] * 100)} % encaissé`,
                 fait: acompte.encaisse,
               },
             ]
