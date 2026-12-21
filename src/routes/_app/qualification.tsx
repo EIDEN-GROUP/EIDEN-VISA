@@ -404,12 +404,19 @@ function QualificationForm({ dossierRepris }: { dossierRepris?: Dossier | undefi
       prixFormule(formule.pack, formule.services, formule.prixManuel),
     ) !== null;
 
+  const identiteIncomplete =
+    !origine || !nom || (dureeSejour !== null && dureeSejour <= 0) || formuleIncomplete;
+
   /**
    * Phase 1 - le dossier est créé TOUT DE SUITE, sans la qualification : le client
    * est en face, on l'enregistre. Le dossier est provisoire (`PENDING`) : le type
    * de visa, la checklist et le fil des questions arrivent à la phase 3.
+   *
+   * `avecQuestions = false` : certains clients ne passent pas par les questions. Le
+   * dossier est créé tel quel (provisoire) et on ouvre directement sa fiche, où
+   * « Reprendre la qualification » reste disponible.
    */
-  async function creerDossier() {
+  async function creerDossier(avecQuestions = true) {
     if (!nom) return;
     const year = new Date().getFullYear();
     // Suffixe aléatoire large (base36, 6 caractères) : le risque de collision avec un ID
@@ -481,7 +488,8 @@ function QualificationForm({ dossierRepris }: { dossierRepris?: Dossier | undefi
     };
     await ajouter(dossier);
     setDossierId(id);
-    setPhase("questions");
+    if (avecQuestions) setPhase("questions");
+    else navigate({ to: "/dossiers/$id", params: { id } });
   }
 
   /**
@@ -526,11 +534,25 @@ function QualificationForm({ dossierRepris }: { dossierRepris?: Dossier | undefi
             Boussole de qualification Eiden Visa, pas à pas.
           </p>
         </div>
-        {(history.length > 0 || result) && (
-          <Button variant="ghost" size="sm" onClick={reset}>
-            <RotateCcw className="h-3.5 w-3.5" /> Recommencer
-          </Button>
-        )}
+        <div className="flex items-center gap-1">
+          {(history.length > 0 || result) && (
+            <Button variant="ghost" size="sm" onClick={reset}>
+              <RotateCcw className="h-3.5 w-3.5" /> Recommencer
+            </Button>
+          )}
+          {/* Le client ne veut pas aller au bout : le dossier existe déjà, on ouvre sa
+              fiche sans qualification (les réponses données ne sont pas enregistrées). */}
+          {phase === "questions" && dossierId && (
+            <Button
+              variant="outline"
+              size="sm"
+              title="Le dossier reste à qualifier ; les réponses déjà données ne sont pas enregistrées."
+              onClick={() => navigate({ to: "/dossiers/$id", params: { id: dossierId } })}
+            >
+              Passer les questions
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Réponses données : toujours en haut, ouvertes par défaut, pour que l'agent voie
@@ -812,19 +834,30 @@ function QualificationForm({ dossierRepris }: { dossierRepris?: Dossier | undefi
                   }}
                 />
               </div>
-              <div className="col-span-2 pt-2">
-                <Button
-                  className="w-full"
-                  disabled={
-                    !origine ||
-                    !nom ||
-                    (dureeSejour !== null && dureeSejour <= 0) ||
-                    formuleIncomplete
-                  }
-                  onClick={creerDossier}
-                >
-                  Créer le dossier
-                </Button>
+              <div className="col-span-2 space-y-2 pt-2">
+                {/* Les questions sont facultatives : certains clients viennent sans
+                    passer par la Boussole. Le dossier reste alors « à qualifier ». */}
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Button
+                    className="w-full"
+                    disabled={identiteIncomplete}
+                    onClick={() => void creerDossier(true)}
+                  >
+                    Créer et poser les questions
+                  </Button>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    disabled={identiteIncomplete}
+                    onClick={() => void creerDossier(false)}
+                  >
+                    Créer sans les questions
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Sans les questions, le type de visa et la liste des pièces restent à déterminer :
+                  la qualification peut être reprise plus tard depuis la fiche.
+                </p>
               </div>
             </CardContent>
           </Card>
