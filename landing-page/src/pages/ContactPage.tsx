@@ -3,6 +3,7 @@ import { useLangue } from "../i18n";
 import { CONTACT } from "../content";
 import { saveContact } from "../lib/save-contact";
 import { definirSeo } from "../lib/seo";
+import { suivreEnvoiDemande } from "../lib/suivi";
 
 type Champs = { nom: string; prenom: string; email: string; telephone: string; message: string };
 
@@ -62,11 +63,11 @@ export function ContactPage() {
     setForm((p) => ({ ...p, [c]: e.target.value }));
   useEffect(() => {
     const url = "https://visa.eiden-group.com/images/optimized/contact-agadir-banniere.webp";
-    const titre = langue === "ar" ? "تواصل معنا | EIDEN Visa" : "Contactez-nous | EIDEN Visa";
+    const titre = langue === "ar" ? "تواصل معنا | EIDEN Visa" : "Contact EIDEN Visa à Agadir";
     const description =
       langue === "ar"
         ? "تواصل مع EIDEN Visa في أكادير للاستفسار عن خدمات إعداد ومراجعة ملفات التأشيرة."
-        : "Contactez EIDEN Visa à Agadir pour découvrir nos services de préparation et de vérification de dossier de visa.";
+        : "Contactez EIDEN Visa à Agadir pour un diagnostic gratuit et des informations sur la préparation administrative de votre dossier visa.";
     definirSeo({ titre, description, url: "/contact" });
     const og = document.querySelector('meta[property="og:image"]');
     if (og) og.setAttribute("content", url);
@@ -104,6 +105,7 @@ export function ContactPage() {
       });
       if (!enregistre) throw new Error("Contact submission failed");
       setEtat("ok");
+      suivreEnvoiDemande("", "");
       setForm({ nom: "", prenom: "", email: "", telephone: "", message: "" });
     } catch {
       setEtat("err");
@@ -129,7 +131,7 @@ export function ContactPage() {
               <h1 className="mt-3 font-serif text-[clamp(2.2rem,3.8vw,3.4rem)] leading-tight">
                 {estArabe ? "اتصل بنا" : "Contactez-nous"}
               </h1>
-              <p className="mt-3 text-[16px] leading-1.6 text-white/85">
+              <p className="mt-3 text-[16px] leading-relaxed text-white/85">
                 {estArabe
                   ? "أكادير باي · +212 777 777 428 · visa@eiden-group.com"
                   : "Agadir Bay · +212 777 777 428 · visa@eiden-group.com"}
@@ -248,19 +250,19 @@ export function ContactPage() {
               <button
                 type="submit"
                 disabled={etat === "envoi"}
-                className="inline-flex items-center gap-2 rounded-full bg-[#0d0c0e] px-8 py-3 text-[15px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full bg-brand px-8 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-60"
               >
                 {etat === "envoi" ? "…" : estArabe ? "إرسال الرسالة" : "Envoyer le message"}
               </button>
               {etat === "ok" && (
-                <span className="text-[14px] font-medium text-brand">
+                <span role="status" className="text-[14px] font-medium text-ink">
                   {estArabe
                     ? "تم إرسال رسالتك. سنتواصل معك قريباً."
                     : "Message envoyé. Nous vous recontactons bientôt."}
                 </span>
               )}
               {etat === "err" && (
-                <span className="text-[14px] font-medium text-brand">
+                <span role="alert" className="text-[14px] font-medium text-brand">
                   {estArabe
                     ? "حدث خطأ أثناء الإرسال. يُرجى المحاولة مجدداً."
                     : "Une erreur est survenue. Réessayez."}
@@ -276,7 +278,7 @@ export function ContactPage() {
               {estArabe ? (
                 <>
                   بإرسال هذا النموذج، توافقون على معالجة بياناتكم للرد على طلبكم. راجعوا{" "}
-                  <a className="underline underline-offset-2" href="/confidentialite/">
+                  <a className="underline underline-offset-2" href="/confidentialite">
                     سياسة الخصوصية
                   </a>
                   .
@@ -285,7 +287,7 @@ export function ContactPage() {
                 <>
                   En envoyant ce formulaire, vous acceptez le traitement de vos données pour
                   répondre à votre demande. Consultez notre{" "}
-                  <a className="underline underline-offset-2" href="/confidentialite/">
+                  <a className="underline underline-offset-2" href="/confidentialite">
                     politique de confidentialité
                   </a>
                   .

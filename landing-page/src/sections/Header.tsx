@@ -3,6 +3,7 @@ import { useLenis } from "lenis/react";
 import { Check, ChevronDown, Plane } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useLocation } from "react-router-dom";
 import { AnimatedButton } from "../components/buttons";
 import { useDemande } from "../components/DemandeRapide";
 import { Logo } from "../components/decor";
@@ -11,6 +12,13 @@ import { useIntroPrete } from "../lib/intro";
 import { LIENS, NAV, NAV_LIENS } from "../content";
 import { LANGUES, useLangue } from "../i18n";
 import { Topbar } from "./Topbar";
+
+/** Ancre de l'accueil : `#id` sur place, `/#id` depuis les autres pages. */
+function useAncre() {
+  const { pathname } = useLocation();
+  const accueil = pathname === "/";
+  return { accueil, pathname, ancre: (hash: string) => (accueil ? hash : `/${hash}`) };
+}
 
 /** Sélecteur de langue (FR / العربية) du header. */
 function MenuLangue() {
@@ -42,7 +50,7 @@ function MenuLangue() {
         onClick={() => setOuvert((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={ouvert}
-        aria-label={t.header.langue}
+        aria-label={`${langue.toUpperCase()} - ${t.header.langue}`}
         className="inline-flex items-center gap-1.5 rounded-full px-2 py-2 text-[14px] font-semibold text-ink transition-colors hover:text-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
       >
         <span lang="fr">{langue.toUpperCase()}</span>
@@ -120,6 +128,7 @@ function MenuMobile({
 }) {
   const { t, langue, changerLangue } = useLangue();
   const ouvrirDemande = useDemande();
+  const { accueil, pathname, ancre } = useAncre();
   const premier = useRef<HTMLAnchorElement>(null);
   const cercle = (rayon: string) => `circle(${rayon} at ${origine.x}px ${origine.y}px)`;
 
@@ -172,12 +181,12 @@ function MenuMobile({
         <ul className="mt-3">
           {" "}
           {NAV.map((id, i) => {
-            const courant = active === id;
+            const courant = accueil && active === id;
             return (
               <li key={id} className="border-b border-line/50">
                 <a
                   ref={i === 0 ? premier : undefined}
-                  href={`#${id}`}
+                  href={accueil ? `#${id}` : "/"}
                   onClick={fermer}
                   aria-current={courant ? "location" : undefined}
                   className="group flex items-center gap-4 py-3.5 outline-none focus-visible:bg-ink/[0.04] sm:py-4"
@@ -227,6 +236,7 @@ function MenuMobile({
               <a
                 href={l.href}
                 onClick={fermer}
+                aria-current={pathname === l.href ? "page" : undefined}
                 className="group flex items-center gap-4 py-3.5 outline-none focus-visible:bg-ink/[0.04] sm:py-4"
               >
                 <span className="font-serif text-[25px] leading-[1.08] text-ink-soft/70 group-hover:text-ink">
@@ -258,7 +268,7 @@ function MenuMobile({
               {t.header.commencer}
             </AnimatedButton>
             <AnimatedButton
-              href={LIENS.contact}
+              href={ancre(LIENS.contact)}
               variant="light"
               size="md"
               arrow={false}
@@ -305,6 +315,7 @@ function MenuMobile({
 export function Header() {
   const { t, langue } = useLangue();
   const ouvrirDemande = useDemande();
+  const { accueil, pathname, ancre } = useAncre();
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState<string>(NAV[0]);
   const [open, setOpen] = useState(false);
@@ -382,11 +393,12 @@ export function Header() {
 
   return (
     <motion.header
-      initial={{ y: -40, opacity: 0 }}
+      initial={accueil ? { y: -40, opacity: 0 } : false}
       animate={pret ? { y: 0, opacity: 1 } : undefined}
       transition={{ duration: 1, ease: EASE_OUT, delay: 0.15 }}
       className={`fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow] duration-500 ${
-        scrolled && !open
+        // Hors accueil, le haut de page peut être une photo sombre : fond plein d'emblée.
+        (scrolled || !accueil) && !open
           ? "bg-cream/95 shadow-[0_10px_30px_-22px_rgb(20_20_40/0.45)]"
           : "bg-transparent"
       }`}
@@ -398,7 +410,7 @@ export function Header() {
         }`}
       >
         <a
-          href="#accueil"
+          href={accueil ? "#accueil" : "/"}
           aria-label={t.header.accueil}
           onClick={fermer}
           className="rounded-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
@@ -410,11 +422,11 @@ export function Header() {
           <ul className="flex items-center gap-9 xl:gap-11">
             {" "}
             {NAV.map((id) => {
-              const courant = active === id;
+              const courant = accueil && active === id;
               return (
                 <li key={id}>
                   <a
-                    href={`#${id}`}
+                    href={accueil ? `#${id}` : "/"}
                     aria-current={courant ? "location" : undefined}
                     className={`relative block py-2 text-[14px] transition-colors font-semibold duration-300 ${
                       courant ? "font-extrabold text-brand" : "text-ink-soft/80 hover:text-ink"
@@ -436,7 +448,8 @@ export function Header() {
               <li key={l.id}>
                 <a
                   href={l.href}
-                  className="relative block py-2 text-[14px] transition-colors font-semibold text-ink-soft/80 hover:text-ink"
+                  aria-current={pathname === l.href ? "page" : undefined}
+                  className="relative block py-2 text-[14px] font-semibold text-ink-soft/80 transition-colors hover:text-ink aria-[current=page]:text-brand"
                 >
                   {t.nav[l.id] ?? (langue === "ar" ? l.nom_ar : l.nom_fr)}
                 </a>

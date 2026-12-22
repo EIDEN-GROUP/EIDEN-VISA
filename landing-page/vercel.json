@@ -19,7 +19,6 @@
   ],
   "rewrites": [
     { "source": "/blog", "destination": "/blog/index.html" },
-    { "source": "/blog/:slug", "destination": "/index.html" },
     { "source": "/contact", "destination": "/contact/index.html" },
     { "source": "/conditions", "destination": "/conditions/index.html" },
     { "source": "/confidentialite", "destination": "/confidentialite/index.html" },

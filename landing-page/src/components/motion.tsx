@@ -199,7 +199,8 @@ export function SplitReveal({
 
   return createElement(
     as,
-    { ref, id, className, "data-split": "" },
+    // SplitText pose un aria-label : interdit sur p/span sans rôle, permis sur les titres.
+    { ref, id, className, "data-split": "", role: /^h[1-6]$/.test(as) ? undefined : "group" },
     typeof children === "string" ? insecable(children) : children,
   );
 }
