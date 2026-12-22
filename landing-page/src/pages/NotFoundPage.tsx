@@ -30,8 +30,14 @@ export function NotFoundPage() {
   }, [estArabe]);
 
   return (
-    <main id="contenu" className="notfound-app relative isolate flex min-h-[calc(100svh-7rem)] flex-col items-center justify-center overflow-hidden bg-cream px-5 py-14 text-center text-ink sm:px-8">
-      <div aria-hidden="true" className="notfound-clouds pointer-events-none absolute inset-x-0 top-[10%] -z-10 h-[42%]" />
+    <main
+      id="contenu"
+      className="notfound-app relative isolate flex min-h-[calc(100svh-7rem)] flex-col items-center justify-center overflow-hidden bg-cream px-5 py-14 text-center text-ink sm:px-8"
+    >
+      <div
+        aria-hidden="true"
+        className="notfound-clouds pointer-events-none absolute inset-x-0 top-[10%] -z-10 h-[42%]"
+      />
       <motion.p
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}

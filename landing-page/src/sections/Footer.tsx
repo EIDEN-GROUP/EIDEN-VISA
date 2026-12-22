@@ -89,23 +89,34 @@ export function Footer() {
           </div>
         </div>
         <span aria-hidden="true" className="mt-2 block h-px bg-white/10 sm:mt-3.5" />
+        {/* Guides : seuls liens vers ces pages une fois `#eiden-seo` retiré par React. */}
+        <nav
+          aria-label={t.footer.pagesUtiles}
+          className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1"
+        >
+          {t.footer.pages.map((p) => (
+            <a key={p.href} href={p.href} className="py-1 transition-colors hover:text-white">
+              {p.nom}
+            </a>
+          ))}
+        </nav>
         {/* Pages légales + réouverture du bandeau cookies. */}
         <nav
           aria-label={t.footer.juridique}
           className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11.5px] text-white/65"
         >
-        <a href="/conditions" className="transition-colors hover:text-white">
-          {t.footer.conditions}
-        </a>
-        <a href="/confidentialite" className="transition-colors hover:text-white">
-          {t.footer.confidentialite}
-        </a>
-        <a href="/cookies" className="transition-colors hover:text-white">
-          {t.footer.cookies}
-        </a>
-        <a href="/securite" className="transition-colors hover:text-white">
-          {t.footer.securite}
-        </a>
+          <a href="/conditions" className="transition-colors hover:text-white">
+            {t.footer.conditions}
+          </a>
+          <a href="/confidentialite" className="transition-colors hover:text-white">
+            {t.footer.confidentialite}
+          </a>
+          <a href="/cookies" className="transition-colors hover:text-white">
+            {t.footer.cookies}
+          </a>
+          <a href="/securite" className="transition-colors hover:text-white">
+            {t.footer.securite}
+          </a>
           <button
             type="button"
             onClick={ouvrirPreferences}
@@ -119,7 +130,7 @@ export function Footer() {
         </p>
         {/* Rattache l'entité à son groupe : les moteurs identifient « EIDEN Visa »
             comme une marque du groupe EIDEN GROUP (et non comme un site orphelin). */}
-        <p className="mt-1 text-center text-[11px] leading-4 text-white/45">
+        <p className="mt-1 text-center text-[11px] leading-4 text-white/60">
           {t.footer.groupe}{" "}
           <a
             href="https://www.eiden-group.com/"

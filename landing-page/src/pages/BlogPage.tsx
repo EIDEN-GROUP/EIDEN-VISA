@@ -13,8 +13,62 @@ interface BlogCardData {
 
 const cards: BlogCardData[] = [
   {
+    slug: "/blog/suivi-demande-visa-maroc",
+    title: "Suivi de demande de visa au Maroc : France et Espagne",
+    excerpt:
+      "Où suivre un dossier France ou Espagne, ce que chaque statut veut dire et quoi faire si le délai est dépassé.",
+    category: "Suivi",
+    image: "/images/optimized/blog-suivi-demande-visa-maroc.webp",
+    readingTime: "8 min",
+  },
+  {
+    slug: "/blog/remplir-formulaire-france-visas",
+    title: "Formulaire France-Visas : le remplir sans erreur",
+    excerpt:
+      "Créer le compte, choisir le bon visa, remplir chaque champ et corriger une erreur avant le rendez-vous.",
+    category: "Formulaire",
+    image: "/images/optimized/blog-remplir-formulaire-france-visas.webp",
+    readingTime: "8 min",
+  },
+  {
+    slug: "/blog/visa-etudiant-france-maroc",
+    title: "Visa étudiant France depuis le Maroc : étapes 2027",
+    excerpt:
+      "De Campus France au visa : les étapes, les ressources à justifier et les démarches après l’arrivée.",
+    category: "Études",
+    image: "/images/optimized/blog-visa-etudiant-france-maroc.webp",
+    readingTime: "8 min",
+  },
+  {
+    slug: "/blog/visa-conjoint-regroupement-familial-france-maroc",
+    title: "Visa conjoint et regroupement familial France Maroc",
+    excerpt:
+      "Conjoint de Français ou regroupement familial : deux démarches différentes, leurs conditions et leurs pièces.",
+    category: "Famille",
+    image: "/images/optimized/blog-visa-conjoint-regroupement-familial-france-maroc.webp",
+    readingTime: "8 min",
+  },
+  {
+    slug: "/blog/assurance-voyage-visa-schengen-maroc",
+    title: "Assurance voyage visa Schengen : garanties et attestation",
+    excerpt:
+      "Couverture de 30 000 €, dates, pays et attestation : ce qu’il faut vérifier avant de payer.",
+    category: "Assurance",
+    image: "/images/optimized/blog-assurance-voyage-visa-schengen-maroc.webp",
+    readingTime: "7 min",
+  },
+  {
+    slug: "/blog/duree-visa-schengen-90-180-jours-ees",
+    title: "Validité et durée du visa Schengen : 90/180 jours et EES",
+    excerpt:
+      "Lire sa vignette, compter les 90 jours sur 180 et comprendre le contrôle aux frontières.",
+    category: "Séjour",
+    image: "/images/optimized/blog-duree-visa-schengen-90-180-jours-ees.webp",
+    readingTime: "8 min",
+  },
+  {
     slug: "/blog/dossier-visa-schengen-maroc-releve-bancaire",
-    title: "Visa Schengen au Maroc : ressources et justificatifs",
+    title: "Relevé bancaire pour visa Schengen au Maroc : mois, montants et garant",
     excerpt:
       "Un relevé bancaire ne suffit pas à lui seul. Comprenez comment présenter vos ressources, votre situation au Maroc et le motif du voyage dans un dossier cohérent.",
     category: "Dossier",
@@ -23,7 +77,7 @@ const cards: BlogCardData[] = [
   },
   {
     slug: "/blog/refus-visa-schengen-maroc-motifs-recours",
-    title: "Refus visa Schengen : motifs et recours",
+    title: "Refus visa Schengen : motifs 1 à 17 et recours",
     excerpt:
       "Lisez la décision, vérifiez le délai de recours applicable et choisissez entre contester et déposer un dossier corrigé.",
     category: "Refus",
@@ -32,7 +86,7 @@ const cards: BlogCardData[] = [
   },
   {
     slug: "/blog/recruter-salarie-marocain-autorisation-travail",
-    title: "Embaucher un salarié marocain en France",
+    title: "Recruter un salarié marocain en France : contrat, autorisation et visa",
     excerpt:
       "Repères pour l’employeur : vérifier le titre requis, déposer une demande si nécessaire et préparer un dossier de recrutement cohérent.",
     category: "Recrutement",
@@ -41,9 +95,9 @@ const cards: BlogCardData[] = [
   },
   {
     slug: "/blog/rendez-vous-tlscontact-bls-agadir-2026",
-    title: "Visa Espagne à Agadir : démarches BLS",
+    title: "TLScontact ou BLS à Agadir : quel centre choisir ?",
     excerpt:
-      "Où vérifier les consignes officielles, comment préparer votre demande et quoi faire si aucun créneau n’est proposé. Les disponibilités et procédures peuvent évoluer.",
+      "France ou Espagne : comparez la résidence, le rendez-vous et le suivi pour vous adresser au bon centre.",
     category: "Rendez-vous",
     image: "/images/blog-rendez-vous-tlscontact-bls-agadir-2026.webp",
     readingTime: "8 min",
@@ -85,12 +139,14 @@ export function BlogPage() {
             <div className="max-w-[720px]">
               <p className="eyebrow text-white/90">EIDEN Visa - Blog</p>
               <h1 className="mt-3 font-serif text-[clamp(2.2rem,3.8vw,3.4rem)] leading-tight">
-                {estArabe ? "المدونة" : "Blog "}
+                {estArabe
+                  ? "أدلة تأشيرة فرنسا وشنغن من المغرب"
+                  : "Guides visa France et Schengen depuis le Maroc"}
               </h1>
               <p className="mt-4 max-w-[60ch] text-[15px] leading-relaxed text-white/85">
-                Des guides pratiques pour préparer votre dossier, comprendre un refus de visa et
-                organiser un rendez-vous depuis le Maroc. Nos articles expliquent les démarches et
-                leurs limites : seule l’autorité consulaire décide de délivrer un visa.
+                {estArabe
+                  ? "أدلة عملية لإعداد ملفك وفهم رفض التأشيرة وتنظيم الموعد من المغرب (المقالات بالفرنسية مع ملخص بالعربية). السلطة القنصلية وحدها تقرر منح التأشيرة."
+                  : "Des guides pratiques pour préparer votre dossier, comprendre un refus de visa et organiser un rendez-vous depuis le Maroc. Nos articles expliquent les démarches et leurs limites : seule l’autorité consulaire décide de délivrer un visa."}
               </p>
             </div>
           </div>
@@ -119,9 +175,15 @@ export function BlogPage() {
                       <span className="blog-card-category">{card.category}</span>
                       <span className="blog-card-reading">{card.readingTime}</span>
                     </div>
-                    <h3 className="blog-card-title">{card.title}</h3>
-                    <p className="blog-card-excerpt">{card.excerpt}</p>
-                    <span className="blog-card-cta">Lire le guide →</span>
+                    <h2 className="blog-card-title" lang="fr" dir="ltr">
+                      {card.title}
+                    </h2>
+                    <p className="blog-card-excerpt" lang="fr" dir="ltr">
+                      {card.excerpt}
+                    </p>
+                    <span className="blog-card-cta">
+                      {estArabe ? "قراءة الدليل ←" : "Lire le guide →"}
+                    </span>
                   </div>
                 </a>
               </li>

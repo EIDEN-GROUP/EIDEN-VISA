@@ -33,11 +33,11 @@
 // `consentement` : le décompte FR vs AR se fait en GA4 en ventilant n'importe
 // quel événement par la dimension personnalisée `langue` (Explore > Users ou
 // Events > breakdown `langue`, sans code supplémentaire).
-// Note GTM : ne PAS créer de balises Event pour `page_view` / `scroll` (déjà couverts
-// par le Google tag + Enhanced measurement   doublons garantis). Créer des balises
-// « GA4 Event » déclenchées sur l'événement personnalisé de même nom pour les autres,
-// puis déclarer leurs paramètres en dimensions personnalisées (Admin > Custom
-// definitions) : `langue`, `detection`, `destination`, `pack`, `profondeur`, `section`, `champ`.
+// Note GTM : ne créer AUCUNE balise « GA4 Event » pour ces événements : le code les
+// envoie lui-même par `gtag` au Google tag du conteneur (doublons garantis sinon).
+// Reste à faire dans GA4 : marquer `contact_form_submit`, `click_whatsapp` et
+// `click_phone` comme événements clés, et déclarer les paramètres utiles en
+// dimensions personnalisées (Admin > Custom definitions).
 // Les balises de vérification moteurs (Search Console, Bing) sont injectées depuis
 // l'environnement (`installerBalisesVerification`) : ce ne sont pas des traceurs.
 
@@ -72,9 +72,19 @@ function annoncerConsentement(): void {
   window.dispatchEvent(new CustomEvent(EVENEMENT_CONSENTEMENT));
 }
 
+// Chaque variable est lue par son nom : `import.meta.env[nom]` recopiait TOUT
+// l'environnement dans le bundle public (auteur et message de commit Vercel compris).
+const ENV = {
+  VITE_GTM_ID: import.meta.env.VITE_GTM_ID,
+  VITE_GA4_ID: import.meta.env.VITE_GA4_ID,
+  VITE_CLARITY_ID: import.meta.env.VITE_CLARITY_ID,
+  VITE_BING_UET_ID: import.meta.env.VITE_BING_UET_ID,
+  VITE_GOOGLE_SITE_VERIFICATION: import.meta.env.VITE_GOOGLE_SITE_VERIFICATION,
+  VITE_BING_SITE_VERIFICATION: import.meta.env.VITE_BING_SITE_VERIFICATION,
+} as Record<string, string | undefined>;
+
 function variable(nom: string): string {
-  const valeur = (import.meta.env[nom] as string | undefined)?.trim();
-  return valeur ?? "";
+  return ENV[nom]?.trim() ?? "";
 }
 
 /**
@@ -103,21 +113,25 @@ const IDS = {
 
 declare global {
   interface Window {
-    dataLayer: Array<Record<string, unknown> | unknown[]>;
+    dataLayer: Array<Record<string, unknown> | IArguments>;
     gtag?: (...args: unknown[]) => void;
     clarity?: unknown;
     uetq?: unknown;
   }
 }
 
-function fileAttente(): Array<Record<string, unknown> | unknown[]> {
+function fileAttente(): Window["dataLayer"] {
   if (!Array.isArray(window.dataLayer)) window.dataLayer = [];
   return window.dataLayer;
 }
 
 /** File de commandes (`gtag`) : GTM et GA4 la consomment, sinon elle reste inerte. */
 function fileCommandes(): (...args: unknown[]) => void {
-  if (!window.gtag) window.gtag = (...args: unknown[]) => fileAttente().push(args);
+  // `arguments` obligatoire : gtag.js et GTM ignorent les commandes poussées en tableau.
+  if (!window.gtag)
+    window.gtag = function () {
+      fileAttente().push(arguments);
+    };
   return window.gtag;
 }
 
@@ -286,6 +300,9 @@ function chargerTraceurs(prefs: Preferences): void {
   const accepteUn = prefs.statistiques || prefs.experience || prefs.marketing;
   if (IDS.gtm && accepteUn && !scriptsCharges.has("gtm")) {
     scriptsCharges.add("gtm");
+    // La balise Clarity du conteneur (modèle personnalisé) ignore le consentement :
+    // on la bloque tant que la catégorie « expérience » n'est pas acceptée.
+    if (!prefs.experience) fileAttente().push({ "gtm.blocklist": ["sandboxedScripts"] });
     chargerGtm(IDS.gtm);
   }
   // Directs uniquement sans GTM (sinon double comptage : tout vit dans le conteneur).
@@ -404,14 +421,24 @@ export function initialiserSuivi(): void {
   installerEcouteErreurs();
 }
 
-/** Pousse un événement vers la file GTM/GA4 (inerte si aucun conteneur). */
+/**
+ * Envoie un événement à GA4 par une commande `gtag` : GA4 ignore les objets
+ * `{ event }` tant qu'aucune balise GTM ne les relaie (90 jours sans conversion).
+ * Sans traceur chargé, l'événement reste inerte dans `dataLayer`.
+ */
 export function suivreEvenement(nom: string, parametres: Record<string, unknown> = {}): void {
-  fileAttente().push({
-    event: nom,
+  const params = {
     consentement: lireConsentement() ?? "inconnu",
     langue: document.documentElement.lang || "fr",
     ...parametres,
-  });
+  };
+  // Avec GTM, le Google tag envoie déjà `page_view` et `scroll` (sinon doublons).
+  const dejaEnvoye = scriptsCharges.has("gtm") && (nom === "page_view" || nom === "scroll");
+  const actif = scriptsCharges.has("gtm") || scriptsCharges.has("ga4");
+  if (actif && lirePreferences()?.statistiques && !dejaEnvoye)
+    // `send_to` obligatoire avec GTM : sans destinataire, le conteneur ignore la commande.
+    fileCommandes()("event", nom, { ...params, ...(IDS.ga4 && { send_to: IDS.ga4 }) });
+  else fileAttente().push({ event: nom, ...params });
   relayerClarity(nom);
 }
 
@@ -502,7 +529,7 @@ export function suivreSelectionPack(pack: string, nom: string): void {
 
 /** Clic téléphone / WhatsApp / e-mail (noms d'événements imposés par le pilotage). */
 export function suivreClicContact(moyen: "whatsapp" | "telephone" | "email"): void {
-  suivreEvenement(`click_${moyen}`);
+  suivreEvenement(moyen === "telephone" ? "click_phone" : `click_${moyen}`);
 }
 
 /** Téléchargement de fichier (aucun sur le site à ce jour : prêt à l'emploi). */

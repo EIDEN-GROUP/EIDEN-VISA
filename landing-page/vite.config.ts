@@ -97,6 +97,7 @@ function jsonLdFaq(): Plugin {
 
       const bloc = JSON.stringify(
         {
+          "@context": "https://schema.org",
           "@type": "FAQPage",
           "@id": "https://visa.eiden-group.com/#faq",
           mainEntity: faq,
@@ -125,9 +126,9 @@ function jsonLdFaq(): Plugin {
 }
 
 /**
- * Carte mot-clé -> page (`public/mots-cles-map.csv`) : garde-fou de build.
+ * Carte mot-clé -> page (`seo/mots-cles-map.csv`, hors `public/` : non publiée) : garde-fou de build.
  *
- * Les 286 formulations de `public/mots-cles.txt` (Google Trends : intérêt
+ * Les 294 formulations de `seo/mots-cles.txt` (Google Trends : intérêt
  * relatif, pas un volume de recherche) sont conservées telles quelles et
  * chacune doit pointer vers une page RÉELLE du site. Le build échoue si :
  *  - une formulation n'a pas de cible, ou si la carte contient une ligne
@@ -144,14 +145,14 @@ function planMotsCles(): Plugin {
       // sur les formulations uniques (une page cible par formulation).
       const mots = [
         ...new Set(
-          readFileSync(join(racine, "public/mots-cles.txt"), "utf8")
+          readFileSync(join(racine, "seo/mots-cles.txt"), "utf8")
             .split("\n")
             .map((l) => l.trim())
             .filter(Boolean),
         ),
       ];
 
-      const lignes = readFileSync(join(racine, "public/mots-cles-map.csv"), "utf8")
+      const lignes = readFileSync(join(racine, "seo/mots-cles-map.csv"), "utf8")
         .split("\n")
         .slice(1)
         .map((l) => l.trim())
@@ -318,24 +319,54 @@ function prerendreRoutesSeo(): Plugin {
         "Guides pratiques pour préparer un dossier visa depuis le Maroc, comprendre un refus et vérifier les démarches officielles.",
       content: `<header><p><a href="/">Accueil</a> / Blog</p><h1>Guides visa France et Schengen depuis le Maroc</h1><p>Des réponses pratiques sur les documents, les ressources, les refus et les démarches officielles. Les autorités compétentes restent seules décisionnaires des visas.</p></header><main><ul>${[
         [
+          "suivi-demande-visa-maroc",
+          "Suivi de demande de visa au Maroc : France et Espagne",
+          "Où suivre un dossier France ou Espagne, ce que chaque statut veut dire et quoi faire si le délai est dépassé.",
+        ],
+        [
+          "remplir-formulaire-france-visas",
+          "Formulaire France-Visas : le remplir sans erreur",
+          "Créer le compte, choisir le bon visa, remplir chaque champ et corriger une erreur avant le rendez-vous.",
+        ],
+        [
+          "visa-etudiant-france-maroc",
+          "Visa étudiant France depuis le Maroc : étapes 2027",
+          "De Campus France au visa : les étapes, les ressources à justifier et les démarches après l’arrivée.",
+        ],
+        [
+          "visa-conjoint-regroupement-familial-france-maroc",
+          "Visa conjoint et regroupement familial France Maroc",
+          "Conjoint de Français ou regroupement familial : deux démarches différentes, leurs conditions et leurs pièces.",
+        ],
+        [
+          "assurance-voyage-visa-schengen-maroc",
+          "Assurance voyage visa Schengen : garanties et attestation",
+          "Couverture de 30 000 €, dates, pays et attestation : ce qu’il faut vérifier avant de payer.",
+        ],
+        [
+          "duree-visa-schengen-90-180-jours-ees",
+          "Validité et durée du visa Schengen : 90/180 jours et EES",
+          "Lire sa vignette, compter les 90 jours sur 180 et comprendre le contrôle aux frontières.",
+        ],
+        [
           "dossier-visa-schengen-maroc-releve-bancaire",
-          "Visa Schengen au Maroc : ressources et justificatifs",
+          "Relevé bancaire pour visa Schengen au Maroc : mois, montants et garant",
           "Présenter ses ressources et construire un dossier cohérent.",
         ],
         [
           "refus-visa-schengen-maroc-motifs-recours",
-          "Refus de visa Schengen : motifs et recours",
+          "Refus visa Schengen : motifs 1 à 17 et recours",
           "Lire la décision et vérifier les voies de recours applicables.",
         ],
         [
           "recruter-salarie-marocain-autorisation-travail",
-          "Recruter un salarié marocain en France",
+          "Recruter un salarié marocain en France : contrat, autorisation et visa",
           "Repères sur l’autorisation de travail et les démarches employeur.",
         ],
         [
           "rendez-vous-tlscontact-bls-agadir-2026",
-          "Visa Espagne à Agadir : consignes BLS",
-          "Vérifier les consignes officielles et préparer sa demande.",
+          "TLScontact ou BLS à Agadir : quel centre choisir ?",
+          "Comparer la résidence, le rendez-vous et le suivi pour s’adresser au bon centre.",
         ],
       ]
         .map(
@@ -391,7 +422,57 @@ function prerendreRoutesSeo(): Plugin {
             page.content +
             "</div></div><!--EIDEN-SEO-END-->",
         );
-        html = html.replace("<head>", '<head>\n    <link rel="stylesheet" href="/legal.css" />');
+        // Données structurées de l'accueil : on garde les entités du site, la page décrit
+        // la sienne (sinon /contact se déclare « Accueil » et porte le HowTo de la landing).
+        html = html.replace(
+          /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+          (_m, json: string) => {
+            const donnees = JSON.parse(json) as {
+              "@context": string;
+              "@graph": Record<string, unknown>[];
+            };
+            const propresAccueil = ["WebPage", "BreadcrumbList", "HowTo", "Service"];
+            const nom = page.title.replace(" | EIDEN Visa", "");
+            donnees["@graph"] = [
+              ...donnees["@graph"].filter((e) => !propresAccueil.includes(String(e["@type"]))),
+              {
+                "@type": { contact: "ContactPage", blog: "CollectionPage" }[page.path] ?? "WebPage",
+                "@id": `${canonical}#webpage`,
+                url: canonical,
+                name: nom,
+                description: page.description,
+                inLanguage: ["fr", "ar"],
+                isPartOf: { "@id": "https://visa.eiden-group.com/#site" },
+                about: { "@id": "https://visa.eiden-group.com/#organisation" },
+              },
+              {
+                "@type": "BreadcrumbList",
+                "@id": `${canonical}#breadcrumb`,
+                itemListElement: [
+                  {
+                    "@type": "ListItem",
+                    position: 1,
+                    name: "Accueil",
+                    item: "https://visa.eiden-group.com/",
+                  },
+                  { "@type": "ListItem", position: 2, name: nom, item: canonical },
+                ],
+              },
+            ];
+            return `<script type="application/ld+json">\n${JSON.stringify(donnees, null, 2)}\n    </script>`;
+          },
+        );
+        // Préchargement de la photo : celle de la page, pas celle de l'accueil.
+        const banniere = {
+          blog: "blog-banniere-eiden-visa.webp",
+          contact: "contact-agadir-banniere.webp",
+        }[page.path];
+        html = html.replace(
+          /<link\s+rel="preload"\s+as="image"\s+href="[^"]*bg-hero[^>]*>/,
+          banniere
+            ? `<link rel="preload" as="image" href="/images/optimized/${banniere}" fetchpriority="high" />`
+            : "",
+        );
         const destination = join(dist, page.path, "index.html");
         mkdirSync(join(dist, page.path), { recursive: true });
         writeFileSync(destination, html, "utf8");
@@ -416,7 +497,12 @@ export default defineConfig({
   preview: { port: 5181 },
   build: {
     rolldownOptions: {
+      // Second point d'entrée : consentement et mesure d'audience des pages statiques.
+      input: { index: "index.html", "suivi-pages": "src/suivi-pages.ts" },
       output: {
+        // Nom fixe : les HTML de `public/` y font référence.
+        entryFileNames: (c) =>
+          c.name === "suivi-pages" ? "suivi-pages.js" : "assets/[name]-[hash].js",
         codeSplitting: {
           groups: [
             {

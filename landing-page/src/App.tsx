@@ -44,32 +44,14 @@ const NotFoundPage = lazy(() =>
 const ServerErrorPage = lazy(() =>
   import("./pages/ServerErrorPage").then((m) => ({ default: m.ServerErrorPage })),
 );
-const ArticleDossierVisaSchengenMarocReleveBancaire = lazy(() =>
-  import("./pages/ArticleDossierVisaSchengenMarocReleveBancaire").then((m) => ({
-    default: m.ArticleDossierVisaSchengenMarocReleveBancaire,
-  })),
-);
-const ArticleRefusVisaSchengenMarocMotifsRecours = lazy(() =>
-  import("./pages/ArticleRefusVisaSchengenMarocMotifsRecours").then((m) => ({
-    default: m.ArticleRefusVisaSchengenMarocMotifsRecours,
-  })),
-);
-const ArticleRecruterSalarieMarocainAutorisationTravail = lazy(() =>
-  import("./pages/ArticleRecruterSalarieMarocainAutorisationTravail").then((m) => ({
-    default: m.ArticleRecruterSalarieMarocainAutorisationTravail,
-  })),
-);
-const ArticleRendezVousTlscontactBlsAgadir2026 = lazy(() =>
-  import("./pages/ArticleRendezVousTlscontactBlsAgadir2026").then((m) => ({
-    default: m.ArticleRendezVousTlscontactBlsAgadir2026,
-  })),
-);
 
 export function App() {
   const { langue, t } = useLangue();
   const [intro, setIntro] = useState<"attente" | "vol" | "fini">(() => {
     const mobileViewport = window.matchMedia("(max-width: 767px)").matches;
-    if (!prefersReducedMotion() && !mobileViewport) return "attente";
+    // Accueil seulement : un visiteur venu lire le contact ou les conditions n'attend pas.
+    const accueil = window.location.pathname === "/";
+    if (accueil && !prefersReducedMotion() && !mobileViewport) return "attente";
     lancerIntro();
     return "fini";
   });
@@ -111,7 +93,8 @@ export function App() {
             {t.allerContenu}
           </a>
           <Header />
-          <Suspense fallback={<div className="min-h-[60vh]" />}>
+          {/* Plein écran : le pied de page ne doit pas apparaître puis descendre (CLS). */}
+          <Suspense fallback={<div className="min-h-svh" />}>
             <Routes>
               <Route
                 path="/"
@@ -134,38 +117,6 @@ export function App() {
                 }
               />
               <Route path="/blog" element={<BlogPage />} />
-              <Route
-                path="/blog/dossier-visa-schengen-maroc-releve-bancaire"
-                element={<ArticleDossierVisaSchengenMarocReleveBancaire />}
-              />
-              <Route
-                path="/blog/dossier-visa-schengen-maroc-releve-bancaire/"
-                element={<ArticleDossierVisaSchengenMarocReleveBancaire />}
-              />
-              <Route
-                path="/blog/refus-visa-schengen-maroc-motifs-recours"
-                element={<ArticleRefusVisaSchengenMarocMotifsRecours />}
-              />
-              <Route
-                path="/blog/refus-visa-schengen-maroc-motifs-recours/"
-                element={<ArticleRefusVisaSchengenMarocMotifsRecours />}
-              />
-              <Route
-                path="/blog/recruter-salarie-marocain-autorisation-travail"
-                element={<ArticleRecruterSalarieMarocainAutorisationTravail />}
-              />
-              <Route
-                path="/blog/recruter-salarie-marocain-autorisation-travail/"
-                element={<ArticleRecruterSalarieMarocainAutorisationTravail />}
-              />
-              <Route
-                path="/blog/rendez-vous-tlscontact-bls-agadir-2026"
-                element={<ArticleRendezVousTlscontactBlsAgadir2026 />}
-              />
-              <Route
-                path="/blog/rendez-vous-tlscontact-bls-agadir-2026/"
-                element={<ArticleRendezVousTlscontactBlsAgadir2026 />}
-              />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/conditions" element={<ConditionsPage />} />
               <Route path="/confidentialite" element={<ConfidentialitePage />} />

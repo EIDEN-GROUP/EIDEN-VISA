@@ -58,7 +58,7 @@ function LegalPage({
   }, [estArabe, leadAffiche, slug, titreAffiche]);
 
   return (
-    <div className="legal-page" lang={langue} dir={estArabe ? "rtl" : "ltr"}>
+    <main id="contenu" className="legal-page" lang={langue} dir={estArabe ? "rtl" : "ltr"}>
       <header className="legal-page-header">
         <p className="legal-breadcrumb">
           <a href="/">{estArabe ? "الرئيسية" : "Accueil"}</a>
@@ -78,7 +78,7 @@ function LegalPage({
         data-page={slug}
         dangerouslySetInnerHTML={{ __html: htmlAffiche }}
       />
-    </div>
+    </main>
   );
 }
 

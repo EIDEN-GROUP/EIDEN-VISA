@@ -171,7 +171,7 @@ export function Pourquoi() {
 
         {/* Points du carrousel : position courante, un toucher centre la carte. */}
         {carrousel && (
-          <div className="mt-5 flex justify-center gap-2">
+          <div className="mt-5 flex justify-center gap-1">
             {cartes.map(({ cle, titre }, i) => (
               <button
                 key={cle}
@@ -179,7 +179,7 @@ export function Pourquoi() {
                 aria-label={titre}
                 aria-current={i === actif ? "true" : undefined}
                 onClick={() => centrer(i)}
-                className="grid h-6 place-items-center px-0.5"
+                className="grid h-6 min-w-6 place-items-center px-0.5"
               >
                 <span
                   className={`block h-2 rounded-full transition-[width,background-color] duration-500 ${EASE} ${

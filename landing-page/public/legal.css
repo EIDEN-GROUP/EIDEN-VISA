@@ -555,7 +555,8 @@ table {
 }
 th,
 td {
-  padding: 0.8rem 1.25rem 0.8rem 0;
+  padding-block: 0.8rem;
+  padding-inline: 0 1.25rem;
   border-bottom: 1px solid var(--line);
   text-align: start;
   vertical-align: top;
@@ -750,7 +751,9 @@ footer .footer-groupe a {
 /* ---------- Impression ---------- */
 @media print {
   .topbar,
-  .retour,
+  .menu,
+  .bouton,
+  .bandeau-cookies,
   footer,
   body::before,
   main::after,
@@ -791,34 +794,171 @@ footer .footer-groupe a {
   }
 }
 
-/* ---------- Motif signature : anneau d'étoiles UE en filigrane du hero ----------
-   Même ciel, même encre, mêmes étoiles or que la landing - mais en élément
-   graphique pur (zéro requête, zéro JS). Un seul par page, aria-hidden. */
-.hero {
-  position: relative;
-  overflow: clip;
+/* ---------- Navigation, boutons et bloc de contact (mêmes repères que la landing) ---------- */
+.menu {
+  display: flex;
+  gap: clamp(1.25rem, 3vw, 2.75rem);
 }
-.hero-inner {
-  position: relative;
-  z-index: 1;
+.menu a {
+  padding-block: 0.6rem;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
 }
-.hero-tampon {
-  position: absolute;
-  z-index: 0;
-  inset-inline-end: -48px;
-  top: 50%;
-  translate: 0 -50%;
-  width: clamp(190px, 32vw, 300px);
-  height: auto;
-  transform: rotate(-12deg);
-  opacity: 0.5;
-  pointer-events: none;
+.menu a:hover {
+  color: var(--ink);
 }
-@media (max-width: 640px) {
-  .hero-tampon {
-    inset-inline-end: -70px;
-    width: 180px;
-    opacity: 0.35;
+.menu a[aria-current="page"] {
+  color: var(--brand);
+}
+.bouton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 1.5rem;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.3s ease-out;
+}
+.bouton:hover {
+  background: var(--brand-dark);
+  color: #fff;
+}
+.bouton:focus-visible {
+  border-radius: 999px;
+}
+.bouton.clair {
+  background: var(--cream);
+  color: var(--ink);
+}
+.bouton.clair:hover {
+  background: var(--sand);
+}
+@media (max-width: 767.98px) {
+  .header-inner:has(.menu) {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 14px 4px;
+  }
+  .header-inner .menu {
+    order: 1;
+    justify-content: space-between;
+    width: 100%;
+  }
+  .header-inner .bouton {
+    padding-inline: 1.1rem;
+  }
+}
+.card.cta {
+  margin-block: 1.5rem;
+  padding: clamp(1.5rem, 4vw, 2.25rem);
+  border-top: 0;
+  border-radius: 24px;
+  background: var(--ink);
+}
+.card.cta > h2 {
+  color: #fff;
+}
+.card.cta > * {
+  margin-inline-start: 0;
+}
+.card.cta p {
+  color: rgb(255 255 255 / 0.78);
+}
+.card.cta + .card {
+  border-top: 0;
+}
+.card.cta .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.card.cta a:focus-visible {
+  outline-color: #fff;
+}
+footer nav.footer-guides {
+  margin-top: 1rem;
+}
+footer nav.footer-guides a {
+  padding-block: 4px;
+  color: rgb(255 255 255 / 0.85);
+}
+footer nav button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(255 255 255 / 0.65);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+footer nav button:hover {
+  color: #fff;
+}
+
+/* Bandeau cookies des pages statiques (`src/suivi-pages.ts`). */
+.bandeau-cookies {
+  position: fixed;
+  z-index: 70;
+  inset-inline: 0.75rem;
+  bottom: 0.75rem;
+  padding: 1.25rem;
+  border-radius: 16px;
+  background: var(--ink);
+  box-shadow: 0 24px 60px -20px rgb(11 26 48 / 0.7);
+}
+.bandeau-cookies p {
+  margin: 0.4rem 0 0;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.bandeau-cookies .bandeau-titre {
+  margin: 0;
+  color: #fff;
+  font-family: var(--serif);
+  font-size: 17px;
+}
+.bandeau-cookies a {
+  color: inherit;
+}
+.bandeau-cookies div {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.bandeau-cookies button {
+  flex: 1;
+  height: 40px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 12px;
+  background: none;
+  color: #fff;
+  font: 700 14px var(--sans);
+  cursor: pointer;
+}
+.bandeau-cookies button[data-choix="accepte"] {
+  background: #fff;
+  color: var(--ink);
+}
+.bandeau-cookies button:focus-visible {
+  outline-color: #fff;
+  border-radius: 12px;
+}
+@media (min-width: 640px) {
+  .bandeau-cookies {
+    inset-inline: auto 1.5rem;
+    bottom: 1.5rem;
+    max-width: 420px;
   }
 }
 
@@ -966,4 +1106,20 @@ footer .footer-groupe a {
     flex-direction: column;
     align-items: stretch;
   }
+}
+
+/* Pages entièrement en arabe (`/ar/**`) : l'interlettrage casse la ligature arabe. */
+html[lang="ar"] body,
+html[lang="ar"] :is(h1, h2, h3, summary, button) {
+  font-family: "Noto Naskh Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
+  line-height: 1.8;
+}
+html[lang="ar"] body * {
+  letter-spacing: 0;
+}
+html[lang="ar"] h1 {
+  line-height: 1.3;
+}
+html[lang="ar"] h2 {
+  line-height: 1.45;
 }

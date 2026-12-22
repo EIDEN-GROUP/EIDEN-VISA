@@ -214,17 +214,17 @@ export const fr = {
       {
         question: "Combien coûte un visa France au Maroc ?",
         reponse:
-          "Nos tarifs dépendent du pack choisi (Essentiel, Confort, Global) et des services retenus : vérification et rassemblement du dossier, aide au formulaire, accompagnement dans la compréhension de la procédure officielle de rendez-vous, pré-réservation d'hôtel ou de billet d'avion et assurance voyage. Le diagnostic initial est gratuit. Nos packs n'affichent pas de prix : la demande rapide en ligne vous fournit un devis. Les éventuels frais officiels sont distincts des prestations EIDEN et se règlent selon les consignes des organismes compétents.",
+          "Pour un court séjour, les frais de visa sont de 90 € par adulte et de 45 € pour un enfant de 6 à moins de 12 ans ; ils sont gratuits avant 6 ans. Ils se règlent en dirhams au centre de dépôt, au taux appliqué le jour même (de l'ordre de 950 à 990 MAD pour un adulte). S'y ajoutent les frais de service de TLScontact, affichés sur son portail. L'accompagnement EIDEN Visa est facultatif, facturé à part et sur devis ; le premier diagnostic est gratuit.",
       },
       {
         question: "Quel délai pour un visa France depuis le Maroc ?",
         reponse:
-          "Le délai de traitement dépend du consulat, du centre et de la période : comptez plusieurs semaines après le dépôt. Il n'est jamais garanti et varie fortement selon la saison. Nous vous transmettons le statut de votre dossier dès que le centre nous le communique.",
+          "Pour un court séjour, le délai de principe est de 15 jours calendaires après le dépôt d'une demande complète, et peut atteindre 45 jours si le consulat approfondit l'examen. France-Visas annonce pour le Maroc 7 à 10 jours minimum, et jusqu'à 3 semaines en haute saison. L'attente du rendez-vous s'ajoute à ce délai. Pour un long séjour, comptez de 3 semaines à 3 mois selon France-Visas. Aucun délai n'est garanti.",
       },
       {
         question: "Comment demander un rendez-vous pour un visa France ?",
         reponse:
-          "Après avoir rempli votre formulaire France-Visas, suivez le lien officiel vers la plateforme indiquée pour votre demande. EIDEN Visa vous aide à préparer les éléments du dossier et à comprendre les étapes de la procédure. Le demandeur consulte les créneaux et effectue sa demande sur la plateforme officielle ; les disponibilités dépendent du centre. EIDEN Visa ne garantit ni rendez-vous ni délivrance de visa.",
+          "Remplissez d'abord le formulaire France-Visas, puis poursuivez sur le portail TLScontact. Depuis le 1er octobre 2026, à Agadir, le rendez-vous est attribué automatiquement pour le tourisme, la visite privée et la visite familiale (premières demandes et renouvellements) ; pour les autres motifs, le demandeur choisit un créneau disponible. Au 1er janvier 2027, la règle change aussi pour une première demande de voyage professionnel. EIDEN Visa vous aide à préparer le dossier, sans pouvoir garantir ni date ni visa.",
       },
       {
         question: "Où se trouve le centre TLScontact d'Agadir ?",
@@ -479,18 +479,25 @@ export const fr = {
     pagesUtiles: "Pages utiles",
     pages: [
       { href: "/visa-france-maroc/", nom: "Visa France depuis le Maroc" },
+      { href: "/visa-touriste-france-maroc/", nom: "Visa touriste pour la France" },
+      { href: "/visa-visite-familiale-france/", nom: "Visite familiale et attestation d'accueil" },
       { href: "/visa-agadir/", nom: "Visa France à Agadir" },
+      { href: "/visa-espagne-maroc/", nom: "Visa Espagne depuis le Maroc" },
+      { href: "/documents-visa-espagne-maroc/", nom: "Documents pour un visa Espagne" },
+      { href: "/prix-visa-espagne-maroc/", nom: "Prix et délai d'un visa Espagne" },
+      { href: "/rendez-vous-bls-agadir/", nom: "Rendez-vous BLS à Agadir" },
       { href: "/documents-visa-france/", nom: "Documents pour un visa France" },
       { href: "/rendez-vous-tlscontact-agadir/", nom: "Guide des rendez-vous pour un visa France" },
       { href: "/prix-visa-france/", nom: "Prix d'un visa France" },
       { href: "/delai-visa-france/", nom: "Délai de traitement d'un visa France" },
+      { href: "/entreprises/", nom: "Employeurs : visas de travail" },
     ],
   },
   // Bandeau de consentement cookies (voir `src/lib/suivi.ts` + page `/cookies`).
   bandeauCookies: {
     titre: "Nous respectons votre vie privée",
     texte:
-      "Nous utilisons des cookies pour mesurer les visites et améliorer votre expérience. Vous pouvez tout accepter, tout refuser ou personnaliser   votre choix est conservé 12 mois.",
+      "Nous utilisons des cookies pour mesurer les visites et améliorer votre expérience. Vous pouvez tout accepter, tout refuser ou personnaliser. Votre choix est conservé 12 mois.",
     accepter: "Tout accepter",
     refuser: "Tout refuser",
     personnaliser: "Personnaliser",
